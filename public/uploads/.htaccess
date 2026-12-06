@@ -1,0 +1,4 @@
+# Folder unggahan: jangan pernah menjalankan script
+<FilesMatch "\.(php|phtml|phar)$">
+  Require all denied
+</FilesMatch>
