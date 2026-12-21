@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Voucher;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -32,6 +33,57 @@ class DemoAdminDataSeeder extends Seeder
 
         $user('Pemilik Baru', 'owner.baru@courtside.test', 'owner', 'pending');
         $user('Penyewa Diblokir', 'renter.blokir@courtside.test', 'renter', 'suspended');
+
+        // 4 voucher contoh untuk halaman admin voucher
+        $vouchers = [
+            [
+                'code'           => 'HEMAT20',
+                'title'          => 'Diskon 20% Booking Pertama',
+                'discount_type'  => 'percent',
+                'discount_value' => 20,
+                'quota'          => 100,
+                'starts_at'      => '2026-12-01',
+                'ends_at'        => '2027-01-31',
+                'is_active'      => true,
+            ],
+            [
+                'code'           => 'POTONGAN25K',
+                'title'          => 'Potongan Rp 25.000 Akhir Pekan',
+                'discount_type'  => 'fixed',
+                'discount_value' => 25000,
+                'quota'          => 50,
+                'starts_at'      => '2026-12-01',
+                'ends_at'        => '2027-02-28',
+                'is_active'      => true,
+            ],
+            [
+                'code'           => 'MABAR10',
+                'title'          => 'Promo Mabar Komunitas 10%',
+                'discount_type'  => 'percent',
+                'discount_value' => 10,
+                'quota'          => 200,
+                'starts_at'      => '2026-12-15',
+                'ends_at'        => '2027-03-31',
+                'is_active'      => true,
+            ],
+            [
+                'code'           => 'PROMO15K',
+                'title'          => 'Promo Bulan Lalu (Nonaktif)',
+                'discount_type'  => 'fixed',
+                'discount_value' => 15000,
+                'quota'          => 30,
+                'starts_at'      => '2026-10-01',
+                'ends_at'        => '2026-11-30',
+                'is_active'      => false,
+            ],
+        ];
+
+        foreach ($vouchers as $item) {
+            Voucher::firstOrCreate(
+                ['code' => $item['code']],
+                $item
+            );
+        }
 
         $ownerId = DB::table('users')->where('email', 'owner@courtside.test')->value('id');
         $adminId = DB::table('users')->where('email', 'admin@courtside.test')->value('id');

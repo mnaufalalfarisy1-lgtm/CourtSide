@@ -25,6 +25,7 @@
       <a href="{{ route('admin.users') }}" @if(request()->routeIs('admin.users')) aria-current="page" @endif>Pengguna</a>
       <a href="{{ route('admin.venues') }}" @if(request()->routeIs('admin.venues')) aria-current="page" @endif>Lapangan</a>
       <a href="{{ route('admin.master') }}" @if(request()->routeIs('admin.master')) aria-current="page" @endif>Master Data</a>
+      <a href="{{ route('admin.vouchers') }}" @if(request()->routeIs('admin.vouchers')) aria-current="page" @endif>Voucher</a>
       <a href="{{ route('venues.index') }}">Lihat katalog</a>
     </nav>
 
