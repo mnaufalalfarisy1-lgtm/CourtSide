@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateVenueRequest;
 use App\Http\Resources\VenueResource;
-use App\Models\Sport;
 use App\Models\Venue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -110,11 +109,5 @@ class VenueController extends Controller
         $venue->restore();
 
         return new VenueResource($venue->load(['owner:id,name,email', 'sport:id,name']));
-    }
-
-    /** GET /api/admin/sports  (isi dropdown filter & form) */
-    public function sports(): JsonResponse
-    {
-        return response()->json(['data' => Sport::orderBy('name')->get(['id', 'name'])]);
     }
 }
