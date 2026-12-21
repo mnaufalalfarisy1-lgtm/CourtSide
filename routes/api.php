@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\EventController;
 use App\Http\Controllers\Api\Admin\FacilityController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\SportController;
@@ -36,6 +37,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::apiResource('sports', SportController::class);
         Route::apiResource('facilities', FacilityController::class);
         Route::apiResource('vouchers', VoucherController::class);
+        Route::apiResource('events', EventController::class);
 
         // Kelola lapangan milik pemilik (moderasi)
         Route::patch('venues/{venue}/status', [VenueController::class, 'status']);

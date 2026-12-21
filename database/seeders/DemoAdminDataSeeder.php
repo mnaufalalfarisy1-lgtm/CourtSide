@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Event;
+use App\Models\Sport;
+use App\Models\Venue;
 use App\Models\Voucher;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +86,57 @@ class DemoAdminDataSeeder extends Seeder
                 ['code' => $item['code']],
                 $item
             );
+        }
+
+        // 3 event contoh untuk halaman admin event
+        $firstSport = Sport::orderBy('id')->first();
+        if ($firstSport) {
+            $futsalId = Sport::where('name', 'Futsal')->value('id') ?? $firstSport->id;
+            $basketId = Sport::where('name', 'Basket')->value('id') ?? $firstSport->id;
+            $badmintonId = Sport::where('name', 'Badminton')->value('id') ?? $firstSport->id;
+
+            $futsalVenueId = Venue::where('status', 'active')->where('sport_id', $futsalId)->value('id');
+            $badmintonVenueId = Venue::where('status', 'active')->where('sport_id', $badmintonId)->value('id');
+
+            $events = [
+                [
+                    'title'            => 'Turnamen Futsal Courtside Cup',
+                    'sport_id'         => $futsalId,
+                    'venue_id'         => $futsalVenueId,
+                    'event_date'       => '2027-01-17',
+                    'registration_fee' => 150000,
+                    'max_participants' => 16,
+                    'status'           => 'open',
+                    'description'      => 'Turnamen futsal antar tim amatir dengan sistem gugur.',
+                ],
+                [
+                    'title'            => 'Coaching Clinic Basket Dasar',
+                    'sport_id'         => $basketId,
+                    'venue_id'         => null,
+                    'event_date'       => '2027-01-24',
+                    'registration_fee' => 0,
+                    'max_participants' => 40,
+                    'status'           => 'draft',
+                    'description'      => 'Sesi latihan dasar dribble dan shooting bersama pelatih komunitas.',
+                ],
+                [
+                    'title'            => 'Mini Liga Badminton Akhir Tahun',
+                    'sport_id'         => $badmintonId,
+                    'venue_id'         => $badmintonVenueId,
+                    'event_date'       => '2026-12-12',
+                    'registration_fee' => 50000,
+                    'max_participants' => 32,
+                    'status'           => 'closed',
+                    'description'      => 'Pertandingan ganda putra dan campuran tingkat hobi.',
+                ],
+            ];
+
+            foreach ($events as $item) {
+                Event::firstOrCreate(
+                    ['title' => $item['title']],
+                    $item
+                );
+            }
         }
 
         $ownerId = DB::table('users')->where('email', 'owner@courtside.test')->value('id');
