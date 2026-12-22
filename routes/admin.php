@@ -15,4 +15,7 @@ Route::middleware(['auth', 'active', 'role:admin'])
         Route::view('/dashboard', 'admin.dashboard')->name('dashboard');
         Route::view('/users', 'admin.users')->name('users');
         Route::view('/venues', 'admin.venues')->name('venues');
+        Route::view('/master', 'admin.master')->name('master');
+        Route::view('/vouchers', 'admin.vouchers')->name('vouchers');
+        Route::view('/events', 'admin.events')->name('events');
     });

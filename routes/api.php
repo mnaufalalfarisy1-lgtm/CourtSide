@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\EventController;
+use App\Http\Controllers\Api\Admin\FacilityController;
 use App\Http\Controllers\Api\Admin\RoleController;
+use App\Http\Controllers\Api\Admin\SportController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\Admin\VenueController;
+use App\Http\Controllers\Api\Admin\VoucherController;
 use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,8 +33,13 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::patch('users/{user}/status', [UserController::class, 'status']);
         Route::apiResource('users', UserController::class);
 
+        // Data master olahraga & fasilitas
+        Route::apiResource('sports', SportController::class);
+        Route::apiResource('facilities', FacilityController::class);
+        Route::apiResource('vouchers', VoucherController::class);
+        Route::apiResource('events', EventController::class);
+
         // Kelola lapangan milik pemilik (moderasi)
-        Route::get('sports', [VenueController::class, 'sports']);
         Route::patch('venues/{venue}/status', [VenueController::class, 'status']);
         Route::post('venues/{id}/restore', [VenueController::class, 'restore']);
         Route::apiResource('venues', VenueController::class)->except(['store']);
