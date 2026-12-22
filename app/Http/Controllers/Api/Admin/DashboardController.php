@@ -34,12 +34,16 @@ class DashboardController extends Controller
             'pending_owners' => UserResource::collection($pending)->resolve(),
             // Tabel milik modul lain; bernilai null selama migration-nya belum dijalankan.
             'modules' => [
-                'venues'      => $this->countTable('venues', true),
-                'bookings'    => $this->countTable('bookings', false),
-                'communities' => $this->countTable('communities', true),
+                'venues'         => $this->countTable('venues', true),
+                'bookings'       => $this->countTable('bookings', false),
+                'communities'    => $this->countTable('communities', true),
                 'blocked_venues' => Schema::hasTable('venues')
                     ? DB::table('venues')->whereNull('deleted_at')->where('status', 'blocked')->count()
                     : null,
+                'sports'         => $this->countTable('sports', false),
+                'facilities'     => $this->countTable('facilities', false),
+                'vouchers'       => $this->countTable('vouchers', false),
+                'events'         => $this->countTable('events', false),
             ],
         ]]);
     }

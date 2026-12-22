@@ -92,6 +92,9 @@ a { color: var(--floor); }
 .badge-suspended { background: var(--bad-bg); color: var(--bad); }
 .badge-inactive { background: var(--off-bg); color: var(--off); }
 .badge-blocked { background: var(--bad-bg); color: var(--bad); }
+.badge-draft { background: var(--wait-bg); color: var(--wait); }
+.badge-open { background: var(--ok-bg); color: var(--ok); }
+.badge-closed { background: var(--off-bg); color: var(--off); }
 .badge-role { background: transparent; border: 1px solid var(--rule); color: var(--ink); }
 
 /* ---------- Halaman tamu (login & daftar) ---------- */
