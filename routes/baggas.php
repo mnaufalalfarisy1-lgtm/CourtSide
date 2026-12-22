@@ -27,6 +27,8 @@ Route::middleware(['auth', 'active', EnsureRole::class . ':renter'])->group(func
     Route::post('/booking/{booking}/bayar', [BookingController::class, 'pay'])->name('bookings.pay');
     Route::delete('/booking/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
     Route::post('/booking/{booking}/ulasan', [ReviewController::class, 'store'])->name('reviews.store');
+    Route::put('/booking/{booking}/ulasan', [ReviewController::class, 'update'])->name('reviews.update');
+    Route::delete('/booking/{booking}/ulasan', [ReviewController::class, 'destroy'])->name('reviews.destroy');
 });
 
 // Pemilik lapangan: pesanan masuk (kontrak Baggas <-> Bagja)
