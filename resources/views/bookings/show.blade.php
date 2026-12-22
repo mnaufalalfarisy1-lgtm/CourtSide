@@ -70,12 +70,43 @@
         {{-- Ulasan --}}
         @if($booking->review)
             <div class="card shadow-sm">
-                <div class="card-header bg-white fw-semibold">Ulasan Anda</div>
+                <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Ulasan Anda</span>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#edit-review">Edit</button>
+                        <form method="POST" action="{{ route('reviews.destroy', $booking->code) }}" onsubmit="return confirm('Hapus ulasan ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                        </form>
+                    </div>
+                </div>
                 <div class="card-body">
                     @include('partials.stars', ['rating' => $booking->review->rating])
                     @if($booking->review->comment)
                         <p class="small mb-0 mt-1">{{ $booking->review->comment }}</p>
                     @endif
+
+                    <div class="collapse mt-3 {{ $errors->has('rating') ? 'show' : '' }}" id="edit-review">
+                        <form method="POST" action="{{ route('reviews.update', $booking->code) }}">
+                            @csrf
+                            @method('PUT')
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold d-block">Rating</label>
+                                @for($i = 1; $i <= 5; $i++)
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="rating" id="edit-rating-{{ $i }}" value="{{ $i }}" @checked((int) old('rating', $booking->review->rating) === $i) required>
+                                        <label class="form-check-label" for="edit-rating-{{ $i }}">{{ $i }} ★</label>
+                                    </div>
+                                @endfor
+                            </div>
+                            <div class="mb-3">
+                                <label for="edit-comment" class="form-label small fw-semibold">Komentar (opsional)</label>
+                                <textarea id="edit-comment" name="comment" rows="3" maxlength="1000" class="form-control">{{ old('comment', $booking->review->comment) }}</textarea>
+                            </div>
+                            <button type="submit" class="btn btn-dark btn-sm">Simpan Perubahan</button>
+                        </form>
+                    </div>
                 </div>
             </div>
         @elseif($booking->canReview())

@@ -44,4 +44,37 @@ class ReviewController extends Controller
 
         return redirect()->route('bookings.show', $booking->code)->with('success', 'Terima kasih, ulasan Anda tersimpan.');
     }
+
+    /** Ubah ulasan sendiri */
+    public function update(Request $request, Booking $booking)
+    {
+        abort_unless((int) $booking->user_id === (int) $request->user()->id, 404);
+
+        $review = Review::where('booking_id', $booking->id)->firstOrFail();
+
+        $data = $request->validate([
+            'rating'  => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'rating.required' => 'Pilih rating bintang 1 sampai 5.',
+            'rating.between'  => 'Rating harus 1 sampai 5.',
+        ]);
+
+        $review->update([
+            'rating'  => $data['rating'],
+            'comment' => isset($data['comment']) && trim($data['comment']) !== '' ? trim($data['comment']) : null,
+        ]);
+
+        return redirect()->route('bookings.show', $booking->code)->with('success', 'Ulasan berhasil diperbarui.');
+    }
+
+    /** Hapus ulasan sendiri */
+    public function destroy(Request $request, Booking $booking)
+    {
+        abort_unless((int) $booking->user_id === (int) $request->user()->id, 404);
+
+        Review::where('booking_id', $booking->id)->firstOrFail()->delete();
+
+        return redirect()->route('bookings.show', $booking->code)->with('success', 'Ulasan berhasil dihapus.');
+    }
 }
