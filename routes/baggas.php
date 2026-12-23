@@ -25,6 +25,8 @@ Route::middleware(['auth', 'active', EnsureRole::class . ':renter'])->group(func
     Route::get('/booking/{booking}/ubah-jadwal', [BookingController::class, 'edit'])->name('bookings.edit');
     Route::put('/booking/{booking}', [BookingController::class, 'update'])->name('bookings.update');
     Route::post('/booking/{booking}/bayar', [BookingController::class, 'pay'])->name('bookings.pay');
+    Route::put('/booking/{booking}/bayar', [BookingController::class, 'changeMethod'])->name('bookings.pay.update');
+    Route::delete('/booking/{booking}/bayar', [BookingController::class, 'cancelPayment'])->name('bookings.pay.cancel');
     Route::delete('/booking/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
     Route::post('/booking/{booking}/ulasan', [ReviewController::class, 'store'])->name('reviews.store');
     Route::put('/booking/{booking}/ulasan', [ReviewController::class, 'update'])->name('reviews.update');

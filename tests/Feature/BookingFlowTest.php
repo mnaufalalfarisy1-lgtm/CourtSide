@@ -240,6 +240,70 @@ class BookingFlowTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    public function test_cash_payment_stays_unpaid_and_cannot_be_refunded(): void
+    {
+        $this->book(['19:00']);
+        $booking = Booking::firstOrFail();
+
+        $this->actingAs($this->renter)->post(route('bookings.pay', $booking->code), ['method' => 'cash'])->assertSessionHas('success');
+        $booking->refresh();
+        $this->assertSame('waiting_confirmation', $booking->status);
+        $this->assertSame('unpaid', $booking->payment_status);
+        $this->assertSame('cash', $booking->payment_method);
+        $this->assertNull($booking->paid_at);
+
+        // waktu main lewat tanpa konfirmasi: batal, tetapi tidak ditandai refund
+        Carbon::setTestNow(Carbon::parse('2026-11-24 23:00:00'));
+        $this->actingAs($this->renter)->get(route('bookings.show', $booking->code))->assertOk();
+        $booking->refresh();
+        $this->assertSame('cancelled', $booking->status);
+        $this->assertSame('unpaid', $booking->payment_status);
+    }
+
+    public function test_change_payment_method_and_cancel_payment(): void
+    {
+        $this->book(['19:00']);
+        $booking = Booking::firstOrFail();
+        $pay = route('bookings.pay', $booking->code);
+        $payChange = route('bookings.pay.update', $booking->code);
+        $payCancel = route('bookings.pay.cancel', $booking->code);
+
+        // belum bayar: belum bisa ganti / batalkan pembayaran
+        $this->actingAs($this->renter)->put($payChange, ['method' => 'ewallet'])->assertSessionHas('error');
+        $this->actingAs($this->renter)->delete($payCancel)->assertSessionHas('error');
+
+        // bayar transfer -> lunas, lalu ganti ke cash -> belum dibayar, ganti lagi ke e-wallet -> lunas
+        $this->actingAs($this->renter)->post($pay, ['method' => 'transfer']);
+        $this->assertSame('paid', $booking->refresh()->payment_status);
+
+        $this->actingAs($this->renter)->put($payChange, ['method' => 'cash'])->assertSessionHas('success');
+        $booking->refresh();
+        $this->assertSame('cash', $booking->payment_method);
+        $this->assertSame('unpaid', $booking->payment_status);
+
+        $this->actingAs($this->renter)->put($payChange, ['method' => 'cash'])->assertSessionHas('error'); // metode sama
+        $this->actingAs($this->renter)->put($payChange, ['method' => 'ewallet'])->assertSessionHas('success');
+        $this->assertSame('paid', $booking->refresh()->payment_status);
+
+        // batalkan pembayaran: kembali menunggu pembayaran
+        $this->actingAs($this->renter)->delete($payCancel)->assertSessionHas('success');
+        $booking->refresh();
+        $this->assertSame('waiting_payment', $booking->status);
+        $this->assertSame('unpaid', $booking->payment_status);
+        $this->assertNull($booking->payment_method);
+        $this->assertNull($booking->paid_at);
+
+        // bisa bayar lagi
+        $this->actingAs($this->renter)->post($pay, ['method' => 'transfer'])->assertSessionHas('success');
+
+        // penyewa lain tidak boleh, dan booking terkonfirmasi tidak bisa diubah
+        $this->actingAs($this->renter2)->put($payChange, ['method' => 'cash'])->assertNotFound();
+        $this->actingAs($this->owner)->post(route('owner.bookings.confirm', $booking->code));
+        $this->actingAs($this->renter)->put($payChange, ['method' => 'cash'])->assertSessionHas('error');
+        $this->actingAs($this->renter)->delete($payCancel)->assertSessionHas('error');
+        $this->assertSame('confirmed', $booking->refresh()->status);
+    }
+
     public function test_renter_cannot_see_other_renters_booking(): void
     {
         $this->book(['19:00']);
