@@ -61,13 +61,22 @@ class BookingService
                 'updated_at'    => $now,
             ]);
 
-        $this->whereEnded(Booking::where('status', 'waiting_confirmation'), $now)
+        $this->whereEnded(Booking::where('status', 'waiting_confirmation')->where('payment_status', 'paid'), $now)
             ->update([
                 'status'         => 'cancelled',
                 'payment_status' => 'refunded',
                 'cancelled_at'   => $now,
                 'cancel_reason'  => 'Tidak dikonfirmasi pemilik sampai waktu main',
                 'updated_at'     => $now,
+            ]);
+
+        // Bayar di Tempat (belum dibayar) yang tidak dikonfirmasi: batal tanpa refund
+        $this->whereEnded(Booking::where('status', 'waiting_confirmation'), $now)
+            ->update([
+                'status'        => 'cancelled',
+                'cancelled_at'  => $now,
+                'cancel_reason' => 'Tidak dikonfirmasi pemilik sampai waktu main',
+                'updated_at'    => $now,
             ]);
 
         $this->whereEnded(Booking::where('status', 'confirmed'), $now)
@@ -261,7 +270,8 @@ class BookingService
     }
 
     /**
-     * Pembayaran disimulasikan: begitu penyewa memilih metode, status langsung lunas.
+     * Pembayaran disimulasikan: Transfer Bank / E-Wallet langsung lunas.
+     * Bayar di Tempat tetap "belum dibayar" (dibayar saat datang), booking tetap lanjut ke konfirmasi pemilik.
      *
      * @throws BookingException
      */
@@ -281,10 +291,71 @@ class BookingService
             }
 
             $fresh->update([
-                'payment_status' => 'paid',
+                'payment_status' => $method === 'cash' ? 'unpaid' : 'paid',
                 'payment_method' => $method,
-                'paid_at'        => now(),
+                'paid_at'        => $method === 'cash' ? null : now(),
                 'status'         => 'waiting_confirmation',
+            ]);
+
+            return $fresh;
+        });
+    }
+
+    /**
+     * UPDATE pembayaran: ganti metode selama belum dikonfirmasi pemilik.
+     *
+     * @throws BookingException
+     */
+    public function changeMethod(Booking $booking, string $method): Booking
+    {
+        if (! array_key_exists($method, Booking::METHOD_LABELS)) {
+            throw new BookingException('Metode pembayaran tidak dikenal.');
+        }
+
+        $this->sync();
+
+        return DB::transaction(function () use ($booking, $method) {
+            $fresh = Booking::whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $fresh->canChangeMethod()) {
+                throw new BookingException('Metode pembayaran tidak dapat diganti (booking sudah dikonfirmasi, dibatalkan, atau belum dibayar).');
+            }
+
+            if ($fresh->payment_method === $method) {
+                throw new BookingException('Pilih metode yang berbeda dari metode saat ini.');
+            }
+
+            $fresh->update([
+                'payment_status' => $method === 'cash' ? 'unpaid' : 'paid',
+                'payment_method' => $method,
+                'paid_at'        => $method === 'cash' ? null : ($fresh->paid_at ?? now()),
+            ]);
+
+            return $fresh;
+        });
+    }
+
+    /**
+     * DELETE pembayaran: batalkan pembayaran, booking kembali ke Menunggu Pembayaran.
+     *
+     * @throws BookingException
+     */
+    public function cancelPayment(Booking $booking): Booking
+    {
+        $this->sync();
+
+        return DB::transaction(function () use ($booking) {
+            $fresh = Booking::whereKey($booking->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $fresh->canChangeMethod()) {
+                throw new BookingException('Pembayaran tidak dapat dibatalkan (booking sudah dikonfirmasi, dibatalkan, atau belum dibayar).');
+            }
+
+            $fresh->update([
+                'status'         => 'waiting_payment',
+                'payment_status' => 'unpaid',
+                'payment_method' => null,
+                'paid_at'        => null,
             ]);
 
             return $fresh;

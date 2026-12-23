@@ -157,7 +157,49 @@ class BookingController extends Controller
         }
 
         return redirect()->route('bookings.show', $booking->code)
-            ->with('success', 'Pembayaran berhasil. Menunggu konfirmasi pemilik lapangan.');
+            ->with('success', $data['method'] === 'cash'
+                ? 'Booking dikirim ke pemilik lapangan. Bayar langsung di lapangan saat datang.'
+                : 'Pembayaran berhasil. Menunggu konfirmasi pemilik lapangan.');
+    }
+
+    /** Ganti metode pembayaran */
+    public function changeMethod(Request $request, Booking $booking)
+    {
+        $this->own($request, $booking);
+
+        $data = $request->validate([
+            'method' => ['required', 'in:' . implode(',', array_keys(Booking::METHOD_LABELS))],
+        ], [
+            'method.required' => 'Pilih metode pembayaran.',
+            'method.in'       => 'Metode pembayaran tidak valid.',
+        ]);
+
+        try {
+            $this->bookings->changeMethod($booking, $data['method']);
+        } catch (BookingException $e) {
+            return redirect()->route('bookings.show', $booking->code)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('bookings.show', $booking->code)->with('success', 'Metode pembayaran berhasil diganti.');
+    }
+
+    /** Batalkan pembayaran */
+    public function cancelPayment(Request $request, Booking $booking)
+    {
+        $this->own($request, $booking);
+
+        $wasPaid = $booking->payment_status === 'paid';
+
+        try {
+            $this->bookings->cancelPayment($booking);
+        } catch (BookingException $e) {
+            return redirect()->route('bookings.show', $booking->code)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('bookings.show', $booking->code)
+            ->with('success', $wasPaid
+                ? 'Pembayaran dibatalkan, dana dikembalikan. Silakan bayar lagi sebelum batas waktu.'
+                : 'Pilihan Bayar di Tempat dibatalkan. Silakan pilih metode pembayaran lagi.');
     }
 
     /** Batalkan booking */

@@ -64,6 +64,9 @@
                         <dt class="col-sm-4 text-muted fw-normal">Catatan</dt><dd class="col-sm-8 fw-semibold">{{ $booking->notes }}</dd>
                     @endif
                 </dl>
+                @if($booking->payment_method === 'cash' && $booking->payment_status === 'unpaid')
+                    <div class="alert alert-warning small mt-3 mb-0">Bayar di Tempat: silakan bayar langsung di lapangan saat datang.</div>
+                @endif
             </div>
         </div>
 
@@ -152,7 +155,36 @@
                             </div>
                         @endforeach
                         <div class="d-grid mt-3"><button type="submit" class="btn btn-dark">Bayar Sekarang</button></div>
-                        <div class="form-text">Pembayaran masih simulasi: status langsung menjadi lunas.</div>
+                        <div class="form-text">Transfer Bank dan E-Wallet disimulasikan langsung lunas. Bayar di Tempat tetap "Belum dibayar" sampai Anda membayar di lapangan.</div>
+                    </form>
+                </div>
+            </div>
+        @endif
+
+        @if($booking->canChangeMethod())
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">Kelola Pembayaran</div>
+                <div class="card-body">
+                    <form method="POST" action="{{ route('bookings.pay.update', $booking->code) }}">
+                        @csrf
+                        @method('PUT')
+                        <label class="form-label small fw-semibold d-block">Ganti metode</label>
+                        @foreach(\App\Models\Booking::METHOD_LABELS as $value => $label)
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="method" id="chg-method-{{ $value }}" value="{{ $value }}" @checked($booking->payment_method === $value) required>
+                                <label class="form-check-label" for="chg-method-{{ $value }}">{{ $label }}</label>
+                            </div>
+                        @endforeach
+                        <div class="d-grid mt-2"><button type="submit" class="btn btn-outline-dark btn-sm">Simpan Metode</button></div>
+                    </form>
+                    <hr>
+                    <form method="POST" action="{{ route('bookings.pay.cancel', $booking->code) }}" onsubmit="return confirm('Batalkan pembayaran ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <div class="d-grid"><button type="submit" class="btn btn-outline-danger btn-sm">Batalkan Pembayaran</button></div>
+                        @if($booking->payment_status === 'paid')
+                            <div class="form-text">Dana akan dikembalikan.</div>
+                        @endif
                     </form>
                 </div>
             </div>

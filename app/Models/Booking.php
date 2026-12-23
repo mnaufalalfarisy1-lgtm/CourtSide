@@ -152,6 +152,14 @@ class Booking extends Model
         return $this->status === 'waiting_payment' && $this->payment_status === 'unpaid';
     }
 
+    /** Ganti metode / batalkan pembayaran: selama belum dikonfirmasi pemilik */
+    public function canChangeMethod(): bool
+    {
+        return $this->status === 'waiting_confirmation'
+            && $this->payment_method !== null
+            && $this->startsAt()->isFuture();
+    }
+
     public function canReschedule(): bool
     {
         return in_array($this->status, ['waiting_payment', 'waiting_confirmation'], true)
