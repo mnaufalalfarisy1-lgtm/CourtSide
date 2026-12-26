@@ -62,11 +62,19 @@
             @endif
         </div>
     </div>
-    @if($community->description)
-        <div class="card-footer bg-white text-muted">
-            {{ $community->description }}
-        </div>
-    @endif
+    <div class="card-footer bg-white d-flex flex-wrap align-items-center gap-2">
+        @if($community->description)
+            <span class="text-muted">{{ $community->description }}</span>
+        @endif
+        <span class="badge rounded-pill text-bg-light border text-secondary px-3 py-2">
+            <span aria-hidden="true">◷</span>
+            @if($community->jam_mulai && $community->jam_selesai)
+                Jadwal Main: {{ $community->jam_mulai }} - {{ $community->jam_selesai }} ({{ $community->durasi_main }})
+            @else
+                Jadwal Main: Belum diatur
+            @endif
+        </span>
+    </div>
 </div>
 
 <div class="row g-4">
@@ -151,6 +159,37 @@
                 </div>
             </div>
 
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold">Jadwal Main</div>
+                <div class="card-body">
+                    <form action="{{ route('communities.schedule.update', $community) }}" method="POST">
+                        @csrf @method('PATCH')
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small" for="jam_mulai">Jam Mulai</label>
+                                <input type="time" id="jam_mulai" name="jam_mulai"
+                                    value="{{ old('jam_mulai', $community->jam_mulai) }}"
+                                    class="form-control form-control-sm @error('jam_mulai') is-invalid @enderror">
+                                @error('jam_mulai') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small" for="jam_selesai">Jam Selesai</label>
+                                <input type="time" id="jam_selesai" name="jam_selesai"
+                                    value="{{ old('jam_selesai', $community->jam_selesai) }}"
+                                    class="form-control form-control-sm @error('jam_selesai') is-invalid @enderror">
+                                @error('jam_selesai') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mt-3">
+                            <span class="badge rounded-pill text-bg-light border text-secondary px-3 py-2">
+                                Durasi: <strong id="durasi-main-preview">-</strong>
+                            </span>
+                            <button type="submit" class="btn btn-dark btn-sm">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             @if($invitedMembers->isNotEmpty())
                 <div class="card shadow-sm">
                     <div class="card-header bg-white fw-semibold">Menunggu Konfirmasi Undangan</div>
@@ -164,4 +203,38 @@
         </div>
     @endif
 </div>
+<script>
+    function updateDurasiMain() {
+        const mulai = document.getElementById('jam_mulai')?.value;
+        const selesai = document.getElementById('jam_selesai')?.value;
+        const preview = document.getElementById('durasi-main-preview');
+
+        if (!preview) {
+            return;
+        }
+
+        if (!mulai || !selesai) {
+            preview.textContent = '-';
+            return;
+        }
+
+        const [startHour, startMinute] = mulai.split(':').map(Number);
+        const [endHour, endMinute] = selesai.split(':').map(Number);
+        let duration = ((endHour * 60) + endMinute) - ((startHour * 60) + startMinute);
+
+        if (duration < 0) {
+            duration += 24 * 60;
+        }
+
+        const hours = Math.floor(duration / 60);
+        const minutes = duration % 60;
+        preview.textContent = minutes === 0
+            ? `${hours} jam`
+            : `${hours} jam ${minutes} menit`;
+    }
+
+    document.getElementById('jam_mulai')?.addEventListener('input', updateDurasiMain);
+    document.getElementById('jam_selesai')?.addEventListener('input', updateDurasiMain);
+    updateDurasiMain();
+</script>
 @endsection

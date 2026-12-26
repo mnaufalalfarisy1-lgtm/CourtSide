@@ -186,6 +186,20 @@ class CommunityController extends Controller
             ->with('success', 'Profil komunitas berhasil diperbarui.');
     }
 
+    public function updateSchedule(Request $request, Community $community)
+    {
+        abort_unless($community->isManager(Auth::user()), 403);
+
+        $validated = $request->validate([
+            'jam_mulai' => 'nullable|date_format:H:i',
+            'jam_selesai' => 'nullable|date_format:H:i',
+        ]);
+
+        $community->update($validated);
+
+        return back()->with('success', 'Jadwal main berhasil diperbarui.');
+    }
+
     public function destroy(Community $community)
     {
         abort_unless($community->isLeader(Auth::user()), 403);

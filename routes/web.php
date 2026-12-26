@@ -19,6 +19,8 @@ Route::get('/', function () {
 // [ARKAN] Komunitas: khusus penyewa yang sudah login.
 Route::middleware(['auth', 'active', EnsureRole::class . ':renter'])->group(function () {
     Route::resource('communities', CommunityController::class);
+    Route::patch('communities/{community}/schedule', [CommunityController::class, 'updateSchedule'])
+        ->name('communities.schedule.update');
 
     Route::prefix('communities/{community}')->name('communities.members.')->group(function () {
         Route::post('/join', [CommunityMemberController::class, 'requestJoin'])->name('join');

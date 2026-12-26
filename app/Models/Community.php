@@ -19,7 +19,36 @@ class Community extends Model
         'type',
         'logo',
         'status',
+        'jam_mulai',
+        'jam_selesai',
     ];
+
+    public function getDurasiMainAttribute(): ?string
+    {
+        if (!$this->jam_mulai || !$this->jam_selesai) {
+            return null;
+        }
+
+        [$startHour, $startMinute] = array_map('intval', explode(':', $this->jam_mulai));
+        [$endHour, $endMinute] = array_map('intval', explode(':', $this->jam_selesai));
+
+        $start = ($startHour * 60) + $startMinute;
+        $end = ($endHour * 60) + $endMinute;
+        $duration = $end - $start;
+
+        if ($duration < 0) {
+            $duration += 24 * 60;
+        }
+
+        $hours = intdiv($duration, 60);
+        $minutes = $duration % 60;
+
+        if ($minutes === 0) {
+            return $hours . ' jam';
+        }
+
+        return $hours . ' jam ' . $minutes . ' menit';
+    }
 
     public function leader()
     {
