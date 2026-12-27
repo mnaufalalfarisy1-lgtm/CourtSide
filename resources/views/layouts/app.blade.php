@@ -39,6 +39,12 @@
                         <a class="nav-link {{ request()->routeIs('owner.venues.*') ? 'active' : '' }}" href="{{ route('owner.venues.index') }}">Lapangan Saya</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('owner.blocks.*') ? 'active' : '' }}" href="{{ route('owner.blocks.index') }}">Blokir Jadwal</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('owner.equipment.*') ? 'active' : '' }}" href="{{ route('owner.equipment.index') }}">Perlengkapan</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('owner.bookings.*') ? 'active' : '' }}" href="{{ route('owner.bookings.index') }}">Pesanan Masuk</a>
                     </li>
                     <li class="nav-item">

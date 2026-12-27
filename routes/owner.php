@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Owner\EquipmentController;
+use App\Http\Controllers\Owner\ScheduleBlockController;
 use App\Http\Controllers\Owner\VenueBlockController;
 use App\Http\Controllers\Owner\VenueController;
 use App\Http\Controllers\Owner\VenuePhotoController;
@@ -26,6 +28,12 @@ Route::middleware(['auth', 'active', EnsureRole::class . ':owner'])
         Route::resource('lapangan', VenueController::class)
             ->parameters(['lapangan' => 'venue'])
             ->names('venues');
+
+        // CRUD Blokir Jadwal & Perlengkapan Sewa
+        Route::resource('blokir', ScheduleBlockController::class)
+            ->parameters(['blokir' => 'block'])->names('blocks')->except('show');
+        Route::resource('perlengkapan', EquipmentController::class)
+            ->parameters(['perlengkapan' => 'equipment'])->names('equipment')->except('show');
 
         Route::patch('lapangan/{venue}/status', [VenueController::class, 'toggle'])->name('venues.toggle');
 

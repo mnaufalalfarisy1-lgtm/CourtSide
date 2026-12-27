@@ -45,3 +45,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::apiResource('venues', VenueController::class)->except(['store']);
     });
 });
+
+Route::middleware(['auth:sanctum', 'active', 'role:owner'])->prefix('owner')->name('api.owner.')->group(function () {
+    Route::get('venues/{venue}/availability', [\App\Http\Controllers\Api\Owner\OwnerApiController::class, 'availability']);
+    Route::patch('bookings/{booking}/status', [\App\Http\Controllers\Api\Owner\OwnerApiController::class, 'updateStatus']);
+    Route::get('reports/revenue', [\App\Http\Controllers\Api\Owner\OwnerApiController::class, 'revenue']);
+});
