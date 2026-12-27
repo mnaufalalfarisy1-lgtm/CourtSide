@@ -5,22 +5,16 @@ namespace App\Models;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use DateTimeInterface;
-use MongoDB\Laravel\Eloquent\Model;
-use MongoDB\BSON\ObjectId;
-use MongoDB\BSON\UTCDateTime;
-use Throwable;
-use Traversable;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Model;
 
 class OpenPlay extends Model
 {
-    protected $connection = 'mongodb';
-    protected $collection = 'open_plays';
-
     protected $fillable = [
         'user_id',
+        'judul',
         'judul_aktivitas',
         'deskripsi',
+        'lokasi',
         'nama_lokasi',
         'jam_main',
         'status',
@@ -45,43 +39,29 @@ class OpenPlay extends Model
         return (string) $this->getKey();
     }
 
-    public function getRawMongoId(): ObjectId|string
+    public function getJudulAktivitasAttribute(): ?string
     {
-        $rawId = $this->getRawOriginal('_id');
+        return $this->attributes['judul'] ?? null;
+    }
 
-        if ($rawId instanceof ObjectId) {
-            return $rawId;
-        }
+    public function setJudulAktivitasAttribute(?string $value): void
+    {
+        $this->attributes['judul'] = $value;
+    }
 
-        $key = (string) $this->getKey();
-        if (strlen($key) === 24) {
-            try {
-                $collection = DB::connection('mongodb')->getCollection('open_plays');
-                $stringDocument = $collection->findOne(['_id' => $key]);
-                if ($stringDocument) {
-                    return $key;
-                }
+    public function getNamaLokasiAttribute(): ?string
+    {
+        return $this->attributes['lokasi'] ?? null;
+    }
 
-                $objectId = new ObjectId($key);
-                $objectDocument = $collection->findOne(['_id' => $objectId]);
-                if ($objectDocument) {
-                    return $objectId;
-                }
-            } catch (Throwable) {
-            }
-        }
-
-        return $key;
+    public function setNamaLokasiAttribute(?string $value): void
+    {
+        $this->attributes['lokasi'] = $value;
     }
 
     public function getPesertaIdsNormalized(): array
     {
-        $participants = $this->getRawOriginal('peserta_ids');
-        if ($participants instanceof Traversable) {
-            $participants = iterator_to_array($participants);
-        } elseif (!is_array($participants)) {
-            $participants = $this->peserta_ids;
-        }
+        $participants = $this->peserta_ids;
 
         if (!is_array($participants)) {
             return [];
@@ -105,7 +85,7 @@ class OpenPlay extends Model
 
     public function getTipeKuotaNormalized(): string
     {
-        $type = $this->getRawOriginal('tipe_kuota');
+        $type = $this->tipe_kuota;
 
         return $type === 'terbatas' ? 'terbatas' : 'bebas';
     }
@@ -116,7 +96,7 @@ class OpenPlay extends Model
             return null;
         }
 
-        $quota = $this->getRawOriginal('kuota_maksimal');
+        $quota = $this->kuota_maksimal;
         if (!is_numeric($quota)) {
             $quota = $this->kuota_maksimal;
         }
@@ -132,43 +112,30 @@ class OpenPlay extends Model
 
     public function isDitutupManual(): bool
     {
-        $value = $this->getRawOriginal('ditutup_manual');
-
-        return $value === true
-            || $value === 1
-            || $value === '1'
-            || $value === 'true';
+        return (bool) $this->ditutup_manual;
     }
 
     public function getJamMainWib(): ?CarbonInterface
     {
         $value = $this->getRawOriginal('jam_main');
 
-        if (!($value instanceof UTCDateTime) && $value === null) {
+        if ($value === null) {
             $value = $this->jam_main;
         }
 
-        try {
-            if ($value instanceof UTCDateTime) {
-                return Carbon::instance($value->toDateTime())->setTimezone('Asia/Jakarta');
-            }
-
-            if ($value instanceof CarbonInterface) {
-                return Carbon::instance($value)->setTimezone('Asia/Jakarta');
-            }
-
-            if ($value instanceof DateTimeInterface) {
-                return Carbon::instance($value)->setTimezone('Asia/Jakarta');
-            }
-
-            if (is_string($value) && trim($value) !== '') {
-                return Carbon::parse($value, 'UTC')->setTimezone('Asia/Jakarta');
-            }
-
-            return null;
-        } catch (Throwable) {
-            return null;
+        if ($value instanceof CarbonInterface) {
+            return Carbon::instance($value)->setTimezone('Asia/Jakarta');
         }
+
+        if ($value instanceof DateTimeInterface) {
+            return Carbon::instance($value)->setTimezone('Asia/Jakarta');
+        }
+
+        if (is_string($value) && trim($value) !== '') {
+            return Carbon::parse($value, 'UTC')->setTimezone('Asia/Jakarta');
+        }
+
+        return null;
     }
 
     public function isLewat(): bool

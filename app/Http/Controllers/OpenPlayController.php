@@ -9,9 +9,6 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use MongoDB\BSON\ObjectId;
-use Throwable;
 
 class OpenPlayController extends Controller
 {
@@ -33,9 +30,9 @@ class OpenPlayController extends Controller
 
         if ($search !== '') {
             $query->where(function ($query) use ($search) {
-                $query->where('judul_aktivitas', 'like', '%' . $search . '%')
+                $query->where('judul', 'like', '%' . $search . '%')
                     ->orWhere('deskripsi', 'like', '%' . $search . '%')
-                    ->orWhere('nama_lokasi', 'like', '%' . $search . '%');
+                    ->orWhere('lokasi', 'like', '%' . $search . '%');
             });
         }
 
@@ -93,9 +90,9 @@ class OpenPlayController extends Controller
     {
         $validated = $request->validate([
             'judul_aktivitas' => 'required|string|max:120',
-            'deskripsi' => 'required|string|max:1000',
-            'nama_lokasi' => 'required|string|max:150',
-            'jam_main' => 'required|date',
+            'deskripsi' => 'nullable|string|max:1000',
+            'nama_lokasi' => 'nullable|string|max:150',
+            'jam_main' => 'required|date_format:Y-m-d\\TH:i',
             'tipe_kuota' => 'required|in:terbatas,bebas',
             'kuota_maksimal' => 'nullable|required_if:tipe_kuota,terbatas|integer|min:1|max:100',
         ]);
@@ -105,7 +102,7 @@ class OpenPlayController extends Controller
             'judul_aktivitas' => $validated['judul_aktivitas'],
             'deskripsi' => $validated['deskripsi'],
             'nama_lokasi' => $validated['nama_lokasi'],
-            'jam_main' => Carbon::createFromFormat('Y-m-d\TH:i', $validated['jam_main'], self::WIB)->utc(),
+            'jam_main' => $this->parseInputJamMain($validated['jam_main']),
             'status' => 'open',
             'tipe_kuota' => $validated['tipe_kuota'],
             'kuota_maksimal' => $validated['tipe_kuota'] === 'terbatas' ? (int) $validated['kuota_maksimal'] : null,
@@ -165,9 +162,9 @@ class OpenPlayController extends Controller
 
         $validated = $request->validate([
             'judul_aktivitas' => 'required|string|max:120',
-            'deskripsi' => 'required|string|max:1000',
-            'nama_lokasi' => 'required|string|max:150',
-            'jam_main' => 'required|date',
+            'deskripsi' => 'nullable|string|max:1000',
+            'nama_lokasi' => 'nullable|string|max:150',
+            'jam_main' => 'required|date_format:Y-m-d\\TH:i',
             'status' => 'required|in:open,full',
             'tipe_kuota' => 'required|in:terbatas,bebas',
             'kuota_maksimal' => 'nullable|required_if:tipe_kuota,terbatas|integer|min:1|max:100',
@@ -204,7 +201,7 @@ class OpenPlayController extends Controller
             'judul_aktivitas' => $validated['judul_aktivitas'],
             'deskripsi' => $validated['deskripsi'],
             'nama_lokasi' => $validated['nama_lokasi'],
-            'jam_main' => Carbon::createFromFormat('Y-m-d\TH:i', $validated['jam_main'], self::WIB)->utc(),
+            'jam_main' => $this->parseInputJamMain($validated['jam_main']),
             'status' => $status,
             'tipe_kuota' => $validated['tipe_kuota'],
             'kuota_maksimal' => $quota,
@@ -261,115 +258,37 @@ class OpenPlayController extends Controller
 
     public function join(string $id)
     {
-        $openPlay = $this->findOpenPlay($id);
         $userId = (string) Auth::id();
-        $kelayakan = $openPlay->cekKelayakanGabung($userId);
-        if (!$kelayakan['boleh']) {
-            return back()->with('error', $kelayakan['pesan']);
-        }
-
-        $collection = DB::connection('mongodb')->getCollection('open_plays');
-        $objectId = $openPlay->getRawMongoId();
-        $pesertaIds = $openPlay->getPesertaIdsNormalized();
-        $quota = $openPlay->getKuotaMaksimalNormalized();
-
-        if ($openPlay->getTipeKuotaNormalized() === 'terbatas') {
-            if (!is_int($quota) || $quota < 1) {
-                return back()->with('error', 'Kuota open play tidak valid.');
+        $result = DB::transaction(function () use ($id, $userId): array {
+            $openPlay = OpenPlay::whereKey($id)->lockForUpdate()->firstOrFail();
+            $kelayakan = $openPlay->cekKelayakanGabung($userId);
+            if (!$kelayakan['boleh']) {
+                return ['error' => $kelayakan['pesan']];
             }
 
-            $filter = [
-                '_id' => $objectId,
-                'status' => 'open',
-                'ditutup_manual' => ['$ne' => true],
-                'peserta_ids' => ['$ne' => $userId],
-                '$expr' => [
-                    '$lt' => [
-                        ['$size' => ['$ifNull' => ['$peserta_ids', []]]],
-                        ['$toInt' => '$kuota_maksimal'],
-                    ],
-                ],
-            ];
+            $pesertaIds = $openPlay->getPesertaIdsNormalized();
+            $quota = $openPlay->getKuotaMaksimalNormalized();
 
-            try {
-                if (!is_array($openPlay->getRawOriginal('peserta_ids'))
-                    && !($openPlay->getRawOriginal('peserta_ids') instanceof \Traversable)) {
-                    $collection->updateOne(
-                        ['_id' => $objectId],
-                        ['$set' => ['peserta_ids' => $pesertaIds]]
-                    );
-                }
-                $result = $collection->updateOne($filter, ['$addToSet' => ['peserta_ids' => $userId]]);
-            } catch (Throwable $exception) {
-                Log::error('Open Play join failed', [
-                    'open_play_id' => (string) $openPlay->getIdString(),
-                    'user_id' => $userId,
-                    'exception' => $exception->getMessage(),
-                ]);
-                return back()->with('error', 'Gagal menghubungi database saat bergabung.');
+            if ($openPlay->getTipeKuotaNormalized() === 'terbatas'
+                && (!is_int($quota) || $quota < 1)) {
+                return ['error' => 'Kuota open play tidak valid.'];
             }
 
-            if ($result->getMatchedCount() !== 1) {
-                $current = $collection->findOne(['_id' => $objectId]);
-                if ($current) {
-                    $latest = OpenPlay::hydrate([$current])[0];
-                    $kelayakan = $latest->cekKelayakanGabung($userId);
-                    if (!$kelayakan['boleh']) {
-                        return back()->with('error', $kelayakan['pesan']);
-                    }
-                }
+            $pesertaIds[] = $userId;
+            $openPlay->peserta_ids = $pesertaIds;
 
-                return back()->with('error', 'Open play gagal diperbarui. Silakan coba kembali.');
+            if ($openPlay->getTipeKuotaNormalized() === 'terbatas'
+                && count($pesertaIds) >= $quota) {
+                $openPlay->status = 'full';
             }
 
-            if ($result->getModifiedCount() !== 1) {
-                return back()->with('error', 'Anda sudah tergabung atau open play gagal diikuti.');
-            }
+            $openPlay->save();
 
-            $current = $collection->findOne(['_id' => $objectId]);
-            if ($current) {
-                $latest = OpenPlay::hydrate([$current])[0];
-                if ($latest->getJumlahPeserta() >= $quota) {
-                    $collection->updateOne(
-                        ['_id' => $objectId],
-                        ['$set' => ['status' => 'full']]
-                    );
-                }
-            }
-        } else {
-            try {
-                $collection->updateOne(
-                    ['_id' => $objectId],
-                    ['$set' => [
-                        'peserta_ids' => $pesertaIds,
-                        'kuota_maksimal' => null,
-                        'ditutup_manual' => false,
-                    ]]
-                );
-                $result = $collection->updateOne(
-                    [
-                        '_id' => $objectId,
-                        'status' => 'open',
-                        '$or' => [
-                            ['ditutup_manual' => ['$ne' => true]],
-                            ['ditutup_manual' => ['$exists' => false]],
-                        ],
-                        'peserta_ids' => ['$ne' => $userId],
-                    ],
-                    ['$addToSet' => ['peserta_ids' => $userId]]
-                );
-            } catch (Throwable $exception) {
-                report($exception);
-                return back()->with('error', 'Gagal menghubungi database saat bergabung.');
-            }
+            return ['success' => true];
+        });
 
-            if ($result->getMatchedCount() !== 1) {
-                return back()->with('error', 'Open play ini sudah ditutup atau Anda sudah tergabung.');
-            }
-
-            if ($result->getModifiedCount() !== 1) {
-                return back()->with('error', 'Anda sudah tergabung dalam open play ini.');
-            }
+        if (!($result['success'] ?? false)) {
+            return back()->with('error', $result['error']);
         }
 
         return back()->with('success', 'Anda berhasil bergabung sebagai peserta.');
@@ -377,36 +296,39 @@ class OpenPlayController extends Controller
 
     public function leave(string $id)
     {
-        $openPlay = $this->findOpenPlay($id);
         $userId = (string) Auth::id();
-        if ($openPlay->isLewat()) {
-            return back()->with('error', 'Open play sudah lewat dan tidak dapat dibatalkan.');
-        }
-
-        if (!$openPlay->isPeserta($userId)) {
-            return back()->with('error', 'Anda belum tergabung dalam open play ini.');
-        }
-
-        $collection = DB::connection('mongodb')->getCollection('open_plays');
-        $objectId = $openPlay->getRawMongoId();
-        $collection->updateOne(
-            ['_id' => $objectId],
-            ['$pull' => ['peserta_ids' => $userId]]
-        );
-
-        $current = $collection->findOne(['_id' => $objectId]);
-        if ($current) {
-            $latest = OpenPlay::hydrate([$current])[0];
-            $quota = $latest->getKuotaMaksimalNormalized();
-            if ($latest->getTipeKuotaNormalized() === 'terbatas'
-                && !$latest->isDitutupManual()
-                && is_int($quota)
-                && $latest->getJumlahPeserta() < $quota) {
-                $collection->updateOne(
-                    ['_id' => $objectId],
-                    ['$set' => ['status' => 'open']]
-                );
+        $result = DB::transaction(function () use ($id, $userId): array {
+            $openPlay = OpenPlay::whereKey($id)->lockForUpdate()->firstOrFail();
+            if ($openPlay->isLewat()) {
+                return ['error' => 'Open play sudah lewat dan tidak dapat dibatalkan.'];
             }
+
+            $pesertaIds = $openPlay->getPesertaIdsNormalized();
+            if (!in_array($userId, $pesertaIds, true)) {
+                return ['error' => 'Anda belum tergabung dalam open play ini.'];
+            }
+
+            $pesertaIds = array_values(array_filter(
+                $pesertaIds,
+                fn (string $pesertaId): bool => $pesertaId !== $userId
+            ));
+            $openPlay->peserta_ids = $pesertaIds;
+
+            $quota = $openPlay->getKuotaMaksimalNormalized();
+            if ($openPlay->getTipeKuotaNormalized() === 'terbatas'
+                && !$openPlay->isDitutupManual()
+                && is_int($quota)
+                && count($pesertaIds) < $quota) {
+                $openPlay->status = 'open';
+            }
+
+            $openPlay->save();
+
+            return ['success' => true];
+        });
+
+        if (!($result['success'] ?? false)) {
+            return back()->with('error', $result['error']);
         }
 
         return back()->with('success', 'Partisipasi Anda berhasil dibatalkan.');
@@ -414,24 +336,16 @@ class OpenPlayController extends Controller
 
     private function findOpenPlay(string $id): OpenPlay
     {
-        try {
-            $objectId = new ObjectId($id);
-            $openPlay = OpenPlay::where('_id', $objectId)->first();
-        } catch (Throwable) {
-            $openPlay = OpenPlay::where('_id', $id)->first();
-        }
-
-        if (!$openPlay) {
-            $openPlay = OpenPlay::where('_id', $id)->first();
-        }
-
-        abort_if(!$openPlay, 404);
-
-        return $openPlay;
+        return OpenPlay::whereKey($id)->firstOrFail();
     }
 
     private function parseJamMain(OpenPlay $openPlay): ?CarbonInterface
     {
         return $openPlay->getJamMainWib();
+    }
+
+    private function parseInputJamMain(string $jamMain): Carbon
+    {
+        return Carbon::createFromFormat('Y-m-d\TH:i', $jamMain, self::WIB)->utc();
     }
 }
