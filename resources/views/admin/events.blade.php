@@ -122,9 +122,9 @@
   };
 
   const STATUS_BADGE = {
-    draft: 'badge-pending',
-    open: 'badge-active',
-    closed: 'badge-inactive',
+    draft: 'badge-draft',
+    open: 'badge-open',
+    closed: 'badge-closed',
   };
 
   let currentPage = 1;

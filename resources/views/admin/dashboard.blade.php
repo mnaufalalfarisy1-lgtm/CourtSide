@@ -41,7 +41,16 @@
   const { api, esc, toast } = window.CS;
   const $ = (s) => document.querySelector(s);
 
-  const MODULE_LABEL = { venues: 'Lapangan', blocked_venues: 'Lapangan diblokir', bookings: 'Booking', communities: 'Komunitas' };
+  const MODULE_LABEL = {
+    venues: 'Lapangan',
+    blocked_venues: 'Lapangan diblokir',
+    bookings: 'Booking',
+    communities: 'Komunitas',
+    sports: 'Cabang olahraga',
+    facilities: 'Fasilitas',
+    vouchers: 'Voucher',
+    events: 'Event',
+  };
 
   function render(d) {
     $('#s-users').textContent = d.totals.users;
