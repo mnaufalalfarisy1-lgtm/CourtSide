@@ -6,8 +6,6 @@ use App\Models\Connection;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use MongoDB\BSON\ObjectId;
-use Throwable;
 
 class ConnectionController extends Controller
 {
@@ -175,18 +173,6 @@ class ConnectionController extends Controller
 
     private function findConnection(string $id): Connection
     {
-        try {
-            $objectId = new ObjectId($id);
-            $connection = Connection::where('_id', $objectId)->first();
-        } catch (Throwable) {
-            $connection = Connection::where('_id', $id)->first();
-        }
-
-        if (!$connection) {
-            $connection = Connection::where('_id', $id)->first();
-        }
-        abort_if(!$connection, 404);
-
-        return $connection;
+        return Connection::whereKey($id)->firstOrFail();
     }
 }

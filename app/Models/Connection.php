@@ -2,13 +2,10 @@
 
 namespace App\Models;
 
-use MongoDB\Laravel\Eloquent\Model;
+use Illuminate\Database\Eloquent\Model;
 
 class Connection extends Model
 {
-    protected $connection = 'mongodb';
-    protected $collection = 'connections';
-
     protected $fillable = [
         'user_id',
         'target_user_id',
@@ -29,13 +26,6 @@ class Connection extends Model
     public function getIdString(): string
     {
         return (string) $this->getKey();
-    }
-
-    public function getRawMongoId(): mixed
-    {
-        $rawId = $this->getRawOriginal('_id');
-
-        return $rawId ?: $this->getKey();
     }
 
     public function getStatusNormalized(): string
