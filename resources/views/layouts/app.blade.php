@@ -55,6 +55,12 @@
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('communities.*') ? 'active' : '' }}" href="{{ route('communities.index') }}">Komunitas</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('open-plays.*') ? 'active' : '' }}" href="{{ route('open-plays.index') }}">Open Play</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('connections.*') ? 'active' : '' }}" href="{{ route('connections.index') }}">Teman Main</a>
+                        </li>
                     @endif
                 @endif
             </ul>
